@@ -1,5 +1,15 @@
 # WORKLOG
 
+## 2026-11-24
+
+**Status:** Step 2.4 run end to end through the page, from a rebuilt venv. The old `.venv` still pointed at `~/Portfolio Projects/auditable-front-desk` after the repo moved to `~/Repositories/` (`echo $VIRTUAL_ENV` showed it), so `uvicorn` and `python` resolved outside it and the server failed on `import replay`. Recreated `.venv`, installed `requirements.txt`, and started with `python -m uvicorn api:app --reload` after exporting `.env` in the same terminal; a new terminal has neither, which gave `KeyError: 'MODEL_BASE_URL'` at `api.py` line 46. Booked Thursday `2026-11-26T09:00` through `/ui` (session `5faa2b54`, 20 trace steps, read step by step). Verify matched all nine deterministic steps, skipped the other eleven, and reported `pending_state_chain` and `confirmation_flow` as match.
+
+**Break:** with `timeout=1` in `respond`, the page showed "Error: timed out" and the terminal `httpx.ReadTimeout` at `ui.py` line 22; the default five seconds was enough for a tool turn. Repeated with `curl --max-time 1` against `/sessions/32ad0dac/messages` and a temporary `print` in `send_message`: curl gave up after 1005 ms with 0 bytes, the server still finished the turn and printed its reply, and uvicorn logged no access line for that request. The name from it: a client's timeout does not cancel the server's work. Also seen: `--reload` waits for open connections to close, so an open Gradio tab holds the restart until the tab is closed.
+
+**Next move:** run the Step 2.5 image (`docker run --rm --env-file .env -p 8000:8000 auditable-front-desk`) and break it: start uvicorn without `--host 0.0.0.0`, or leave out `--env-file`.
+
+**Open:** a confirmation turn that times out would book while the page shows an error, and the page cannot tell the patient. `respond` shows raw errors (timeout, `KeyError` on a 404) instead of a message. `timeout=60` restored, the `print` removed.
+
 ## 2026-11-01
 
 **Status:** Step 2.5, container packaging, is complete and was reported working end to end. Das built the `auditable-front-desk` image from `Dockerfile`; the build installed the pinned packages from `requirements.txt` and copied the application with `.dockerignore` exclusions. The first build attempt could not find `docker-credential-desktop` because Docker's CLI directory was invoked by absolute path but was not on that shell's `PATH`. Prepending `/Applications/Docker.app/Contents/Resources/bin` fixed command and credential-helper lookup for that terminal. The image then built successfully. Das started it with `.env` passed at runtime and port 8000 mapped to the Mac, opened `/ui`, booked a sample appointment, and used Verify. He reported that everything worked. The UI's replay report showed `skipped` for nondeterministic conversation steps and deterministic verdicts for replayable rules, which is the intended result.

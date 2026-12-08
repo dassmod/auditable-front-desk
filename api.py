@@ -10,11 +10,17 @@ Open the Gradio page at http://127.0.0.1:8000/ui and the API docs at /docs.
 The API routes start sessions, accept messages, return traces and replay them.
 Gradio is mounted at `/ui`, so the same Uvicorn server serves both.
 
-Sessions live in this process's memory, so a restart forgets them.
+Sessions live in this process's memory, so a restart forgets them. Their
+traces outlive the server: after every patient turn, `send_message` writes the
+session's trace to `traces/<session_id>.json`. A `finally` block does the
+write, so a turn that raises still leaves the steps recorded so far on disk.
+The trace and verify routes still read only sessions in memory; replay a saved
+file with `python verify.py traces/<session_id>.json`.
 """
 
 import os
 import uuid
+from pathlib import Path
 
 import gradio as gr
 from fastapi import FastAPI, HTTPException
@@ -50,6 +56,15 @@ client = OpenAI(
 # run_id -> Session. Lost on restart.
 SESSIONS = {}
 
+# Saved API traces. The path is next to this file, so the working directory
+# does not change where the files go.
+TRACES_DIR = Path(__file__).parent / "traces"
+
+def save_trace(session):
+    """Write the session's trace to traces/<session_id>.json."""
+    TRACES_DIR.mkdir(exist_ok=True)
+    session.recorder.save(TRACES_DIR / f"{session.run_id}.json")
+
 def get_session(session_id):
     """Return the Session for `session_id`, or answer 404 if there is none."""
     session = SESSIONS.get(session_id)
@@ -68,7 +83,10 @@ def create_session():
 def send_message(session_id: str, body: MessageIn):
     """Run one patient turn and return the reply and the booked slots."""
     session = get_session(session_id)
-    reply = run_turn(session, body.text)
+    try:
+        reply = run_turn(session, body.text)
+    finally:
+        save_trace(session)
     return ReplyOut(reply=reply, booked=session.booked)
 
 @app.get("/sessions/{session_id}/trace")

@@ -120,7 +120,7 @@ The interactive request forms and response schemas are available at `/docs` whil
 ## State and limits
 
 - Sessions and their calendars live in server memory. Restarting the server or container loses them.
-- API-created traces are returned by the trace route; they are not automatically saved as files.
+- After every patient turn, the API writes the session's trace to `traces/<session_id>.json`, also when the turn fails. The trace route still returns only sessions in memory. In Docker, `traces/` is inside the container, so mount a volume at `/app/traces` to keep the files.
 - The API captures the computer's local time once when each session starts. That same timestamp goes into the model prompt, the `not_in_past` guard and the trace input.
 - The older terminal programs, `clinic.agent` and `clinic.scripted`, still use the fixed demo clock `2026-10-01T09:12`.
 - The API has no authentication and is intended for local demonstration, not public deployment.

@@ -1,5 +1,17 @@
 # WORKLOG
 
+## 2026-12-08
+
+**Status:** API session traces now outlive the server. `send_message` in `api.py` saves the session's trace to `traces/<session_id>.json` after every patient turn, inside a `finally`, through a new `save_trace` (folder next to `api.py`, created if missing). The model wrote the diff at my prompt; I read it before applying. With `MODEL_API_KEY=wrong` set for the server process only, a message on `/ui` failed and `traces/1d9d5484.json` held one step, `user_message` "asd": the `finally` saved what was recorded before the model call raised. With the real key: Thursday `2026-12-10T10:00` booked through `/ui` (session `7f7aa2e5`), then Friday `2026-12-11T11:00` proposed and left unanswered, and the server stopped. The file held 21 steps; the last is `agent_reply`, since every turn ends on one (a tool result goes back to the model, and only its text reply returns). Friday sits as `pending_start` at step 19 with no booking. `verify.py` on the file, no server running: every deterministic step `match`, `pending_state_chain` match at 5, 9, 14 and 19, `confirmation_flow` match.
+
+**Prediction vs result:** last step the proposal (it was `agent_reply`, the proposal one before it); Friday only proposed (yes); Verify all match (yes).
+
+**Break:** restarted the server and sent "да" in the same `/ui` tab without reloading. Predicted an error for a session that no longer exists, and an unchanged file. The file was unchanged, but no error: a new `54d3d570.json` (665 bytes) appeared, so the page started a new session. Reason, from Gradio's guide ("State in Blocks"): `gr.State` is stored in the app backend, here the same Uvicorn process, so the restart cleared the session id along with `SESSIONS`, and `respond` saw `None`.
+
+**Next move:** Step 5.1, the cases: about ten conversations with the expected outcome written before any run.
+
+**Open:** a patient who confirms after a restart lands in a new session that knows nothing of the proposal, while the old chat still shows on the page (a case for 5.1). The trace and verify routes still read only sessions in memory. Not looked at: what `54d3d570.json` holds.
+
 ## 2026-11-24
 
 **Status:** Step 2.4 run end to end through the page, from a rebuilt venv. The old `.venv` still pointed at `~/Portfolio Projects/auditable-front-desk` after the repo moved to `~/Repositories/` (`echo $VIRTUAL_ENV` showed it), so `uvicorn` and `python` resolved outside it and the server failed on `import replay`. Recreated `.venv`, installed `requirements.txt`, and started with `python -m uvicorn api:app --reload` after exporting `.env` in the same terminal; a new terminal has neither, which gave `KeyError: 'MODEL_BASE_URL'` at `api.py` line 46. Booked Thursday `2026-11-26T09:00` through `/ui` (session `5faa2b54`, 20 trace steps, read step by step). Verify matched all nine deterministic steps, skipped the other eleven, and reported `pending_state_chain` and `confirmation_flow` as match.

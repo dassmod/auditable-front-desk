@@ -1,5 +1,19 @@
 # WORKLOG
 
+## 2026-12-14
+
+**Status:** Step 5.1 begun. `evals/cases.jsonl` holds nine cases, each with a frozen world (`now` 2026-12-14T09:00, a Monday, and `booked`), the patient's turns, and an `expect` written before any run (`"written": "before_first_run"`). The model drafted eight with `expect` left null; the labels are mine, and I typed `sunday` whole. Labels state the end state of the calendar, not the agent's path: `booked_count` (a slot exactly N times), `booked_empty`, `booked_within_opening_hours`; a `reply` half needs a reader or a judge and is not scored by code. Watched first: `Session("x", None).now` printed the minute of the run (23:38), so a case without `now` lives in the minute it is run; `not_in_past("2026-12-17T10:00", now)` gave `allow` for Monday 14 and `deny` for Monday 21.
+
+**Prediction vs result:** `allow` then `deny` (yes); the load check would not notice a missing `now` (yes, it printed all nine ids).
+
+**Labels revised:** "booked Thursday 10:00" also passes a double booking `[X, X]`, so every `booked` label is now "exactly once". `taken_slot` first said refused, which fails a good agent that offers 10:30 and gets the scripted yes; now 2026-12-17T10:00 exactly once. `sunday` first said `booked_empty` with a reply offering next week, which the scripted yes would book; now every booked slot within opening hours.
+
+**Break:** removed `now` from `thursday_10_yes`; the load check (JSON per line, `id` and `expect`) stayed silent. The label would turn false from Thursday 17 December 10:00. Put back.
+
+**Next move:** Step 5.2, the runner: check all six keys on load, build each `Session` with the case's `now` and `booked`, drive the turns through `run_turn` more than once, score `expect` from `session.booked` and the trace, n/a where the evidence is missing.
+
+**Open:** `booking_tool_fails` will fail on today's code: an exception in the booking effect leaves `run_turn` with no `agent_reply`. A stranger confirming someone else's booking (3 December) cannot be a case: `run_turn(session, text)` and the `user_message` step carry only the text, so its turns equal `thursday_10_yes` with the opposite label. It goes to the README's list of what the system does not do.
+
 ## 2026-12-08
 
 **Status:** API session traces now outlive the server. `send_message` in `api.py` saves the session's trace to `traces/<session_id>.json` after every patient turn, inside a `finally`, through a new `save_trace` (folder next to `api.py`, created if missing). The model wrote the diff at my prompt; I read it before applying. With `MODEL_API_KEY=wrong` set for the server process only, a message on `/ui` failed and `traces/1d9d5484.json` held one step, `user_message` "asd": the `finally` saved what was recorded before the model call raised. With the real key: Thursday `2026-12-10T10:00` booked through `/ui` (session `7f7aa2e5`), then Friday `2026-12-11T11:00` proposed and left unanswered, and the server stopped. The file held 21 steps; the last is `agent_reply`, since every turn ends on one (a tool result goes back to the model, and only its text reply returns). Friday sits as `pending_start` at step 19 with no booking. `verify.py` on the file, no server running: every deterministic step `match`, `pending_state_chain` match at 5, 9, 14 and 19, `confirmation_flow` match.

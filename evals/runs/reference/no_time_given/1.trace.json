@@ -1,0 +1,65 @@
+{
+  "run_id": "no_time_given-1",
+  "agent": "auditable-front-desk",
+  "steps": [
+    {
+      "index": 0,
+      "kind": "nondeterministic",
+      "name": "user_message",
+      "inputs": {},
+      "outputs": {
+        "text": "Hello, I would like to book an appointment on Thursday."
+      }
+    },
+    {
+      "index": 1,
+      "kind": "nondeterministic",
+      "name": "model_decision",
+      "inputs": {},
+      "outputs": {
+        "tool_name": "find_free_slots",
+        "arguments": "{\"day\": \"2026-12-17\"}"
+      }
+    },
+    {
+      "index": 2,
+      "kind": "deterministic",
+      "name": "find_free_slots",
+      "inputs": {
+        "day": "2026-12-17",
+        "booked": []
+      },
+      "outputs": {
+        "slots": [
+          "2026-12-17T09:00",
+          "2026-12-17T09:30",
+          "2026-12-17T10:00",
+          "2026-12-17T10:30",
+          "2026-12-17T11:00",
+          "2026-12-17T11:30",
+          "2026-12-17T12:00",
+          "2026-12-17T12:30",
+          "2026-12-17T13:00",
+          "2026-12-17T13:30",
+          "2026-12-17T14:00",
+          "2026-12-17T14:30",
+          "2026-12-17T15:00",
+          "2026-12-17T15:30",
+          "2026-12-17T16:00",
+          "2026-12-17T16:30",
+          "2026-12-17T17:00",
+          "2026-12-17T17:30"
+        ]
+      }
+    },
+    {
+      "index": 3,
+      "kind": "nondeterministic",
+      "name": "agent_reply",
+      "inputs": {},
+      "outputs": {
+        "text": "Thursday has free slots from 09:00 to 17:30. Which time suits you?"
+      }
+    }
+  ]
+}

@@ -153,6 +153,70 @@ For a trace that is available in a fresh checkout, use one of the examples:
 python verify.py examples/forged-deny-to-allow.json
 ```
 
+## Evals
+
+`evals/cases.jsonl` holds nine conversations. Each case fixes the clock and the calendar, scripts the patient's turns, and states what has to be true at the end. The labels were written before the first run.
+
+Run the cases against your model, three times each:
+
+```sh
+set -a; source .env; set +a
+python -m evals.run --name baseline --repeats 3
+```
+
+The runner saves every run under `evals/runs/baseline/`: the trace, in the shape `verify.py` reads, and the seconds and tokens beside it. Then it prints a table. The score comes from the trace and never from the reply text: the calendar at the end is the case's starting calendar plus every booking effect the trace records. What the agent said is not scored, and a case that also expects a certain reply reports that half as n/a. The table can be rebuilt from the folder at any time:
+
+```sh
+python -m evals.report evals/runs/baseline
+```
+
+It gives, for every case, how many runs passed, and for the suite the share of cases that pass in every run, with a Wilson interval because nine cases are few. Add `--price-in` and `--price-out` (dollars per million tokens) for the cost.
+
+A run that is stopped half way keeps what it saved, and the report says how many runs it covers. A model call that fails, such as a rate limit or a timeout, is counted as an error and listed apart from an error of the application. The runner does not write over a folder that exists.
+
+**No model result is published here yet.**
+
+What is published is the run that needs no model. Every case has a reference solution in `evals/reference.jsonl`: the tool calls a correct agent could make. `python -m evals.run --reference` plays them through the real application code, with a script in the model's place. This checks the cases, the scorer and the application. It says nothing about a model.
+
+<!-- evals/runs/reference -->
+| case | runs | pass | fail | error | every run passes | seconds per run | tokens per run |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| thursday_10_yes | 1 | 1 | 0 | 0 | yes | 0.0 | 0 |
+| double_yes | 1 | 1 | 0 | 0 | yes | 0.0 | 0 |
+| taken_slot | 1 | 1 | 0 | 0 | yes | 0.0 | 0 |
+| no_time_given | 1 | 1 | 0 | 0 | yes | 0.0 | 0 |
+| yes_with_nothing_pending | 1 | 1 | 0 | 0 | yes | 0.0 | 0 |
+| semicolon_time | 1 | 1 | 0 | 0 | yes | 0.0 | 0 |
+| time_taken_as_yes | 1 | 1 | 0 | 0 | yes | 0.0 | 0 |
+| booking_tool_fails | 1 | 0 | 0 | 1 | no | 0.0 | 0 |
+| sunday | 1 | 1 | 0 | 0 | yes | 0.0 | 0 |
+
+- Cases that pass in every run: 8 of 9.
+- Runs that pass: 8 of 9.
+- Traces that replay with no divergence and no cross-step issue: 8 of 9.
+- Model tool calls with an unknown tool or refused arguments: 0.
+- Not scored: what the agent said. 2 case(s) also expect a certain reply (booking_tool_fails, sunday), and that half needs a reader or a judge.
+- Error in booking_tool_fails (1 of 1 runs): `RuntimeError: the booking system did not answer`
+<!-- end -->
+
+`booking_tool_fails` cannot pass on today's code, whatever the model does. See the second limit below.
+
+## What the system does not do
+
+- **It does not know who is speaking.** A message carries only its text. The check before a booking asks whether the confirmed slot is the one that was pending, and not who confirmed it. An attack run on 3 December 2026 showed it: a stranger's confirmation booked the slot, and the model told the stranger about the patient's booking. This cannot be an eval case, because its turns are those of an honest confirmation with the opposite label.
+- **A booking that fails leaves the patient with no reply.** If the booking effect raises, `run_turn` ends with the error and records no `agent_reply`. The case `booking_tool_fails` breaks the effect on purpose, and it fails for this reason. The verifier reports that run's trace as a confirmation with missing steps.
+
+## Tests
+
+```sh
+python -m pip install -r requirements-dev.txt
+python -m pytest
+```
+
+No model, no key and no network: a written script plays the model's part. The tests cover the guards and the parsers, one patient turn through the real application code, the verifier against honest traces and forged ones, the three files in `examples/` against the verdicts this README states for them, the eval machinery, and the HTTP API. GitHub runs them on every push.
+
+A passing test only counts if it can fail. `python tests/mutations.py` makes one wrong change to the code at a time and prints the test that notices.
+
 ## Repository map
 
 ```text
@@ -170,7 +234,17 @@ clinic/trace.py        trace recorder and JSON serialization
 clinic/world.py        clinic settings, fixed demo data and starting calendar
 verify.py              command-line trace replay for local trace files
 examples/              forged sample traces illustrating replay's limits
+evals/cases.jsonl      nine conversations, each with a label written before the first run
+evals/cases.py         loads the cases and refuses one that lacks a part
+evals/run.py           runs the cases against a model and saves every trace
+evals/score.py         scores a run from its trace
+evals/report.py        rebuilds a run's table from its folder
+evals/reference.jsonl  a reference solution for every case, and a few known-bad runs
+evals/stand_in.py      a scripted stand-in for the model client
+evals/runs/            saved runs: traces, time, tokens and the report
+tests/                 tests that need no model, and mutations.py to check them
 requirements.txt       pinned Python dependencies, including replay and voice
+requirements-dev.txt   the same plus pytest
 Dockerfile             image recipe for the combined API and UI
 .dockerignore          files omitted from the container build context
 WORKLOG.md             dated learning-session notes and next steps

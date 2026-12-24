@@ -12,7 +12,10 @@ __pycache__/
 traces/
 scratch.py
 scratch_old.py
-test_parser.py
+tests/
+evals/
+pytest.ini
+requirements-dev.txt
 verify.py
 clinic/agent.py
 clinic/scripted.py

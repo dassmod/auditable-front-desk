@@ -1,0 +1,36 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Python 3.14
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      # The same install the README gives, plus the test runner
+      - name: Install
+        run: python -m pip install -r requirements-dev.txt
+
+      # No model, no key: a written script plays the model's part
+      - name: Tests
+        run: python -m pytest
+
+      # The eval cases, played by their reference solutions through the real code
+      - name: Reference run
+        run: python -m evals.run --reference --name ci-check

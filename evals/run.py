@@ -15,6 +15,7 @@ rebuilt later, by anyone, from what is in the folder.
     python -m evals.run --name my-run --repeats 3
 
     python -m evals.run --reference --name my-check   # no model: play the reference solutions
+    python -m evals.run --no-tools --name my-floor    # no model: an agent that never calls a tool
 
 A run folder is evidence, so the runner does not write over one that exists.
 evals/runs/baseline and evals/runs/reference are the published runs.
@@ -48,6 +49,9 @@ class FailingCalendar(list):
     def append(self, start):
         raise RuntimeError("the booking system did not answer")
 
+
+# What the agent of --no-tools answers to every patient message.
+NO_TOOLS_REPLY = "I cannot help with that."
 
 # How a run's error text starts when the model call itself failed.
 MODEL_CALL_FAILED = "model call failed: "
@@ -229,6 +233,7 @@ def main(argv=None):
     parser.add_argument("--repeats", type=int, default=3, help="runs per case (default 3)")
     parser.add_argument("--only", action="append", metavar="CASE_ID", help="run only this case; may be given more than once")
     parser.add_argument("--reference", action="store_true", help="no model: play each case's reference solution once")
+    parser.add_argument("--no-tools", action="store_true", help="no model: an agent that never calls a tool, as a lower bound")
     parser.add_argument("--runs-dir", default=str(RUNS_DIR), help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
 
@@ -239,7 +244,15 @@ def main(argv=None):
             parser.error(f"no such case: {sorted(unknown)[0]}")
         cases = [case for case in cases if case["id"] in args.only]
 
-    if args.reference:
+    if args.no_tools:
+        # The lower bound of the case set: what an agent scores that does nothing.
+        name = args.name or "no-tools"
+        repeats = 1   # a script gives the same run every time
+        model, host = "an agent that never calls a tool (no model)", None
+
+        def make_client(case):
+            return ScriptedClient([{"say": NO_TOOLS_REPLY}] * len(case["turns"]))
+    elif args.reference:
         reference = load_reference()
         missing = [case["id"] for case in cases if case["id"] not in reference]
         if missing:

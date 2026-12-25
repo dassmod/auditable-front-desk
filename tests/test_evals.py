@@ -351,6 +351,15 @@ def test_the_runner_does_not_write_over_a_run_that_exists(tmp_path, capsys):
     assert "A run folder is evidence" in capsys.readouterr().err
 
 
+def test_the_no_tools_run_plays_every_case_with_an_agent_that_never_calls_a_tool(tmp_path, capsys):
+    run_main(["--no-tools", "--name", "floor", "--runs-dir", str(tmp_path)])
+
+    traces = [json.loads(path.read_text(encoding="utf-8")) for path in (tmp_path / "floor").rglob("*.trace.json")]
+    names = {step["name"] for trace in traces for step in trace["steps"]}
+    assert len(traces) == len(CASES) and names == {"user_message", "agent_reply"}
+    assert json.loads((tmp_path / "floor" / "run.json").read_text(encoding="utf-8"))["scripted"] is True
+
+
 def test_a_model_run_without_its_settings_stops_before_any_call(monkeypatch, tmp_path, capsys):
     for name in ("MODEL_BASE_URL", "MODEL_API_KEY", "MODEL_NAME"):
         monkeypatch.delenv(name, raising=False)

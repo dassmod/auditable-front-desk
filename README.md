@@ -125,6 +125,10 @@ The interactive request forms and response schemas are available at `/docs` whil
 - The older terminal programs, `clinic.agent` and `clinic.scripted`, still use the fixed demo clock `2026-10-01T09:12`.
 - The API has no authentication and is intended for local demonstration, not public deployment.
 - The starting calendar is sample data in `clinic/world.py`; it is not a real booking system.
+- Nothing caps the tool calls of one turn. `run_turn` in `clinic/turn.py` calls the model in a `while True:` loop until the model replies. So one patient message has no upper bound on its cost.
+- The model client in `api.py` sets no timeout. The `openai` client 3.39.0 then waits 600 seconds for an answer and sends the call again up to 2 times.
+- The chat page waits 60 seconds for the API (`ui.py`). Then its request ends with a timeout error, and the server keeps waiting for the model.
+- `verify.py` prints the verdicts and exits with 0, also for a trace with a `divergence`. So it cannot stop a CI job today.
 
 ## Command-line learning versions
 

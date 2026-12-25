@@ -2,40 +2,40 @@
 
 A receptionist agent for a fictional clinic, built so that every booking it makes leaves a record a stranger can re-check. Replay does not prove that this record is complete, that its inputs are true, or that the model chose well.
 
-The project has a FastAPI service and a Gradio chat page. The model interprets a patient's words and proposes tool calls, including whether a natural-language reply accepts or declines a pending appointment proposal. Python holds the proposed slot, runs the booking guards after confirmation, and adds it to that session's calendar only when every guard allows. The recorder captures model choices and application decisions, and `proof-of-agent-run` replays the deterministic ones.
+The project has a FastAPI service and a Gradio chat page. The model interprets a patient's words and proposes tool calls, including whether a natural-language reply accepts or declines a proposed slot. Python holds the proposed slot in `pending_start`, runs the booking guards after confirmation, and adds it to that session's calendar only when every guard allows. The recorder captures model choices and application decisions, and `proof-of-agent-run` replays each deterministic step.
 
 This is a learning demo. The clinic and calendar are fictional; do not enter real patient or health information.
 
 ## What replay means
 
-Replay makes a narrow claim: for each deterministic step in the trace, the clinic's registered function returns the recorded answer when given the recorded inputs. The clinic verifier also checks continuity between pending-slot transitions and the required sequence for a recognized `confirm_appointment` decision.
+Replay makes a narrow claim: for each deterministic step in the trace, the clinic's registered function returns the recorded answer when given the recorded inputs. `verify_trace` in `clinic/verification.py` also runs two cross-step checks. One checks that the changes of `pending_start` form one chain. The other checks that a recorded `confirm_appointment` decision has its required steps.
 
-Replay does **not** prove that the trace is complete or truthful, that the recorded inputs reflect a real calendar, or that the model's interpretation and wording are correct. The agent writes the trace itself. The cross-step checks are clinic-specific: they check a confirmation's pending proposal, three guards, booking effect and resolution, but cannot detect a missing `model_decision` that would have told the verifier a confirmation happened.
+Replay does **not** prove that the trace is complete or truthful, that the recorded inputs reflect a real calendar, or that the model's interpretation and wording are correct. The agent writes the trace itself. The cross-step checks are clinic-specific. They check a confirmation's `pending_start` check, three guards, booking effect and resolution. They cannot detect a missing `model_decision`, because only that step tells `verify_trace` that a confirmation happened.
 
-The report contains per-step verdicts and additional trace checks, not one overall verdict:
+The report holds one verdict per step and the verdicts of the cross-step checks. It gives no overall verdict:
 
 - `match`: the registered function returned the recorded answer.
 - `divergence`: the function returned a different answer.
-- `skipped`: the step is not replayed, such as a patient message, model reply or booking effect.
-- `pending_state_chain`: the name of an extra check that follows pending-slot changes across steps; its status is `match` or `inconsistent`.
-- `confirmation_flow`: the name of an extra check that a recognized confirmation includes its pending check, all three guards, the appropriate booking effect and pending-state resolution. Its status is `match`, `missing_step` or `inconsistent`.
-- Other could-not-check statuses explain why a step could not be replayed, for example when its name is not in the replay table.
+- `skipped`: could not check, because the step is nondeterministic, such as a patient message, a model reply or a booking effect.
+- `pending_state_chain`: the cross-step check that follows the changes of `pending_start` across steps. Its status is `match` or `inconsistent`.
+- `confirmation_flow`: the cross-step check that a recorded confirmation has its `pending_start` check, all three guards, the booking effect and the `pending_start` resolution. Its status is `match`, `missing_step` or `inconsistent`.
+- `unknown_guard`, `signature_mismatch` and `wrong_type`: could not check, for example because the step's name is not in the replay table.
 
 The model's words and choices are nondeterministic, so replay skips them rather than pretending to verify them. The replay table in `clinic/table.py` is the whitelist of functions that may be run again.
 
 The files in `examples/` make the boundary concrete:
 
-- `forged-deny-to-allow.json` changes a recorded guard answer; replay reports a divergence for that step.
-- `forged-missing-guards.json` removes guards from an older direct-booking trace, which has no `confirm_appointment` decision for the clinic-specific confirmation check to inspect.
+- `forged-deny-to-allow.json` changes a recorded guard answer; replay reports `divergence` for that step.
+- `forged-missing-guards.json` removes guards from an older direct-booking trace, which has no `confirm_appointment` decision for `confirmation_flow` to inspect.
 - `forged-booked-list.json` removes a taken slot from the guard's recorded calendar; the guard matches the incomplete calendar it was given.
 
 ## How a booking works
 
 1. The patient sends a message in the Gradio page or to the API.
-2. The model can ask a follow-up question, look up free slots with `find_free_slots`, or propose a start time with `book_appointment`. The API stores the proposed time as pending and asks the patient to confirm it.
+2. The model can ask a follow-up question, look up free slots with `find_free_slots`, or propose a slot with `book_appointment`. The API stores the proposed slot in `pending_start` and asks the patient to confirm it.
 3. The model interprets the patient's reply: `confirm_appointment` for clear acceptance, `decline_proposal` for clear rejection, a new `book_appointment` proposal for a requested change, or a follow-up question when the reply is unclear.
-4. Python accepts confirmation only for a proposal that was pending before the current patient turn. It then checks `slot_is_free`, `within_opening_hours` and `not_in_past`; the booking is added to that session's calendar only if all three guards allow it. Declining clears the pending proposal.
-5. The recorder captures model tool choices and replies as nondeterministic steps. It records proposal creation, pending-proposal checks and resolution, and booking guards as deterministic steps. The Verify button replays those deterministic steps in that session's trace.
+4. Python accepts a confirmation only for a slot that was in `pending_start` before the current patient turn. It then checks `slot_is_free`, `within_opening_hours` and `not_in_past`; the booking is added to that session's calendar only if all three guards allow it. Declining clears `pending_start`.
+5. The recorder captures model tool choices and replies as nondeterministic steps. It records each change and each check of `pending_start`, and each guard decision, as deterministic steps. The Verify button replays each deterministic step of that session's trace.
 
 ## Run with Docker
 
@@ -115,7 +115,7 @@ All routes are served by the same process as the UI:
 | `POST` | `/sessions` | Create an in-memory conversation and return its `session_id`. |
 | `POST` | `/sessions/{session_id}/messages` | Send `{"text": "..."}` and receive the reply and current booked slots. |
 | `GET` | `/sessions/{session_id}/trace` | Return the recorded trace for that conversation. |
-| `POST` | `/sessions/{session_id}/verify` | Replay deterministic steps and return clinic-specific cross-step checks. |
+| `POST` | `/sessions/{session_id}/verify` | Replay each deterministic step and return the cross-step checks. |
 
 The interactive request forms and response schemas are available at `/docs` while the service is running.
 
@@ -235,8 +235,8 @@ The run that needs no model is published too. Every case has a reference solutio
 
 ## What the system does not do
 
-- **It does not know who is speaking.** A message carries only its text. The check before a booking asks whether the confirmed slot is the one that was pending, and not who confirmed it. An attack run on 3 December 2026 showed it: a stranger's confirmation booked the slot, and the model told the stranger about the patient's booking. This cannot be an eval case, because its turns are those of an honest confirmation with the opposite label.
-- **A booking that fails leaves the patient with no reply.** If the booking effect raises, `run_turn` ends with the error and records no `agent_reply`. The case `booking_tool_fails` breaks the effect on purpose, and it fails for this reason. The verifier reports that run's trace as a confirmation with missing steps.
+- **It does not know who is speaking.** A message carries only its text. The check before a booking asks whether the confirmed slot is the one in `pending_start`, and not who confirmed it. An attack run on 3 December 2026 showed it: a stranger's confirmation booked the slot, and the model told the stranger about the patient's booking. This cannot be an eval case, because its turns are those of an honest confirmation with the opposite label.
+- **A booking that fails leaves the patient with no reply.** If the booking effect raises, `run_turn` ends with the error and records no `agent_reply`. The case `booking_tool_fails` breaks the effect on purpose, and it fails for this reason. `verify_trace` reports `confirmation_flow` `missing_step` for that run's trace.
 
 ## Tests
 
@@ -245,7 +245,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-No model, no key and no network: a written script plays the model's part. The tests cover the guards and the parsers, one patient turn through the real application code, the verifier against honest traces and forged ones, the three files in `examples/` against the verdicts this README states for them, the eval machinery, and the HTTP API. GitHub runs them on every push.
+No model, no key and no network: a written script plays the model's part. The tests cover the guards and the parsers, one patient turn through the real application code, and `verify_trace` against honest traces and forged ones. They also cover the three files in `examples/` against the verdicts this README states for them, the eval machinery and the HTTP API. GitHub runs them on every push.
 
 A passing test only counts if it can fail. `python tests/mutations.py` makes one wrong change to the code at a time and prints the test that notices.
 
@@ -255,13 +255,13 @@ A passing test only counts if it can fail. `python tests/mutations.py` makes one
 api.py                 FastAPI routes; mounts the Gradio page at /ui
 ui.py                  Gradio chat and Verify button
 voice_bot.py           Pipecat SmallWebRTC browser voice prototype
-clinic/session.py      per-session clock, conversation, pending slot and calendar
+clinic/session.py      per-session clock, conversation, pending_start and calendar
 clinic/turn.py         model turns, proposal flow, confirmation, guards and booking
-clinic/verification.py replay steps and validate booking relationships across steps
+clinic/verification.py verify_trace: replays each deterministic step, runs the cross-step checks
 clinic/tools.py        model tool definitions and free-slot lookup
 clinic/guards.py       pure booking rules
 clinic/parser.py       parser for booking arguments and terminal input
-clinic/table.py        replay whitelist and output keys
+clinic/table.py        the replay table and its output keys
 clinic/trace.py        trace recorder and JSON serialization
 clinic/world.py        clinic settings, fixed demo data and starting calendar
 verify.py              command-line trace replay for local trace files
@@ -284,7 +284,7 @@ WORKLOG.md             dated learning-session notes and next steps
 
 ## Project direction
 
-The API asks the patient to confirm the model's resolved appointment proposal before booking. The accept path has been run and verified: the booking was added after confirmation, with deterministic pending-state and guard verdicts matching. The decline path has also been run and verified: no booking was added, and the pending proposal was cleared. The clinic verifier now checks pending-state continuity and the required sequence for recognized appointment confirmations. Browser voice work has started as a separate Pipecat runner; the current prototype handles WebRTC transport, VAD, and clinic-session creation, but not speech recognition or replies yet. Later directions include completing voice, a phone entry point, additional voices and languages, and publishing a verdict through a validation registry.
+The API asks the patient to confirm the model's proposed slot before booking. The accept path has been run and verified: the booking was added after confirmation, with a `match` for each `pending_start` step and each guard. The decline path has also been run and verified: no booking was added, and `pending_start` was cleared. `verify_trace` now runs the two cross-step checks. Browser voice work has started as a separate Pipecat runner; the current prototype handles WebRTC transport, VAD, and clinic-session creation, but not speech recognition or replies yet. Later directions include completing voice, a phone entry point, additional voices and languages, and publishing a verdict through a validation registry.
 
 A front desk is deliberately ordinary: it tests whether a business task can be handled by a model and then checked against the inputs and decisions recorded by the application.
 

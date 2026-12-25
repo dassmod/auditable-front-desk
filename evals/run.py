@@ -12,11 +12,12 @@ tokens it used. `evals.report` scores from those files, so the table can be
 rebuilt later, by anyone, from what is in the folder.
 
     set -a; source .env; set +a
-    python -m evals.run --name baseline --repeats 3
+    python -m evals.run --name my-run --repeats 3
 
-    python -m evals.run --reference     # no model: play the reference solutions
+    python -m evals.run --reference --name my-check   # no model: play the reference solutions
 
 A run folder is evidence, so the runner does not write over one that exists.
+evals/runs/baseline and evals/runs/reference are the published runs.
 """
 
 import argparse

@@ -161,18 +161,18 @@ Run the cases against your model, three times each:
 
 ```sh
 set -a; source .env; set +a
-python -m evals.run --name baseline --repeats 3
+python -m evals.run --name my-run --repeats 3
 ```
 
-The runner saves every run under `evals/runs/baseline/`: the trace, in the shape `verify.py` reads, and the seconds and tokens beside it. Then it prints a table. The score comes from the trace and never from the reply text: the calendar at the end is the case's starting calendar plus every booking effect the trace records. What the agent said is not scored, and a case that also expects a certain reply reports that half as n/a. The table can be rebuilt from the folder at any time:
+The runner saves every run under `evals/runs/<name>/`: the trace, in the shape `verify.py` reads, and the seconds and tokens beside it. Then it prints a table. The score comes from the trace and never from the reply text: the calendar at the end is the case's starting calendar plus every booking effect the trace records. What the agent said is not scored, and a case that also expects a certain reply reports that half as n/a. The table can be rebuilt from the folder at any time:
 
 ```sh
-python -m evals.report evals/runs/baseline
+python -m evals.report evals/runs/my-run
 ```
 
 It gives, for every case, how many runs passed, and for the suite the share of cases that pass in every run, with a Wilson interval because nine cases are few. Add `--price-in` and `--price-out` (dollars per million tokens) for the cost.
 
-A run that is stopped half way keeps what it saved, and the report says how many runs it covers. A model call that fails, such as a rate limit or a timeout, is counted as an error and listed apart from an error of the application. The runner does not write over a folder that exists.
+A run that is stopped half way keeps what it saved, and the report says how many runs it covers. A model call that fails, such as a rate limit or a timeout, is counted as an error and listed apart from an error of the application. The runner does not write over a folder that exists. `evals/runs/baseline/` and `evals/runs/reference/` are the published runs, so the runner refuses those two names.
 
 The first model result is in `evals/runs/baseline/`. The command was `python -m evals.run --name baseline --repeats 3`.
 
@@ -202,7 +202,7 @@ The first model result is in `evals/runs/baseline/`. The command was `python -m 
 
 The 207.6 seconds of `time_taken_as_yes` come from one of its three runs. The time of that run shows that one model call got no answer, and that the client waited until its time limit and then sent the call again. The run folder does not record this.
 
-The run that needs no model is published too. Every case has a reference solution in `evals/reference.jsonl`: the tool calls a correct agent could make. `python -m evals.run --reference` plays them through the real application code, with a script in the model's place. This checks the cases, the scorer and the application. It says nothing about a model.
+The run that needs no model is published too. Every case has a reference solution in `evals/reference.jsonl`: the tool calls a correct agent could make. `python -m evals.run --reference --name my-check` plays them through the real application code, with a script in the model's place. The published run is in `evals/runs/reference/`. This checks the cases, the scorer and the application. It says nothing about a model.
 
 <!-- evals/runs/reference -->
 | case | runs | pass | fail | error | every run passes | seconds per run | tokens per run |

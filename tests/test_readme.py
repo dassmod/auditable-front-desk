@@ -103,6 +103,19 @@ def test_the_cost_line_under_the_baseline_table_is_what_the_run_folder_gives():
     assert re.search(r"\$[\d.]+ for the whole run, \$[\d.]+ per run of a case", priced).group(0) in line
 
 
+def test_every_test_and_every_example_that_the_readme_names_exists():
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    tests = "".join(path.read_text(encoding="utf-8") for path in (REPO_ROOT / "tests").glob("test_*.py"))
+    named_tests = re.findall(r"`(test_\w+)`", readme)
+    named_examples = re.findall(r"`(examples/[\w.-]+\.json)`", readme)
+
+    assert len(named_tests) >= 8 and len(named_examples) >= 3   # the threat table names them
+    for name in named_tests:
+        assert f"def {name}(" in tests, f"no such test: {name}"
+    for name in named_examples:
+        assert (REPO_ROOT / name).is_file(), f"no such file: {name}"
+
+
 # --- the evidence block at the top of the README ---
 
 def test_the_evidence_block_gives_the_numbers_of_the_baseline_run():

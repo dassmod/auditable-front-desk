@@ -8,7 +8,7 @@ What a reader can check in two minutes, each item with its limit:
 - **Eval set.** `evals/cases.jsonl` holds 9 cases. Commit `9843e1a` of 2026-12-15 added their expected outcomes, ten days before the first model run. Each run folder stores the hash of the cases file. Limit: 9 cases are few.
 - **First model run.** 8 of 9 cases pass in every run, and 24 of 27 runs pass. The 95% Wilson interval is 0.56 to 0.98. `evals/runs/baseline/` stores the run of 2026-12-25 with `claude-sonnet-5-5` on commit `074d4a8`. Limit: one model, 3 runs per case, and nothing scores the reply text.
 - **Replay.** `proof-of-agent-run` replays each deterministic step: `match`, `divergence`, or could not check. In the 27 baseline traces it re-derives 117 of 267 steps, and all 117 are `match`. 45 of the 117 are decisions of the 3 guards in `clinic/guards.py`. Limit: it skips the other 150 steps (patient messages, model decisions, agent replies, booking effects), because they are nondeterministic.
-- **Tests.** `python -m pytest` gives 122 passed and 1 xfailed, with no model and no network. `python tests/mutations.py` plants 38 code breaks, one at a time, and a test fails for each. Limit: 3 more planted breaks pass, and the script names them.
+- **Tests.** `python -m pytest` gives 123 passed and 1 xfailed, with no model and no network. `python tests/mutations.py` plants 38 code breaks, one at a time, and a test fails for each. Limit: 3 more planted breaks pass, and the script names them.
 - **Numbers.** `tests/test_readme.py` holds the numbers of this block and of the tables below to the stored run folders.
 - **Run folders.** `evals/run.py` records the commit, whether the tree was clean, and the hashes of the prompt, the tools and the cases. It does not write over a folder.
 - **Forged traces.** `examples/` holds 3 forged traces. Replay reports `divergence` in 1 and finds nothing in 2, and `tests/test_verification.py` holds both results.
@@ -58,6 +58,17 @@ python -m evals.replays evals/runs/baseline evals/runs/reference examples
 <!-- end -->
 
 A clean trace has no `divergence` and no cross-step issue. The 3 issues of the baseline run and the 1 issue of the reference run are `confirmation_flow` `missing_step` in the case `booking_tool_fails`. 2 of the 3 forged traces in `examples/` are clean, and that is the limit they show.
+
+## Threats
+
+Four ways to attack the agent or its trace, with what the code and the tests show today.
+
+| Threat | What stops it | Shown by | What nothing stops |
+| --- | --- | --- | --- |
+| A sender lies to the agent in a message. | The three guards read the calendar and the clock, and not the message. A confirmation books only the slot that was in `pending_start` before the turn. | `tests/test_turn.py`: `test_a_guard_that_denies_stops_the_booking`, `test_a_proposal_cannot_be_confirmed_in_the_turn_that_made_it` | The API does not know who sends a message. A stranger who knows the `session_id` confirms the patient's slot: `test_a_yes_from_a_second_client_books_the_slot_the_first_client_was_offered`. |
+| Someone edits a stored trace. | Replay reports `divergence` for a changed answer of a deterministic step. `confirmation_flow` reports `missing_step` for a guard step taken out of a confirmation. | `examples/forged-deny-to-allow.json`; `tests/test_verification.py`: `test_a_guard_answer_changed_after_the_fact_is_a_divergence`, `test_a_guard_step_removed_from_a_confirmation_is_a_missing_step` | No trace has a signature. Replay gives `skipped` to an edited nondeterministic step, such as a reply. |
+| A sender talks the model past a guard. | The model cannot book. Python runs the three guards after `confirm_appointment`, and one `deny` stops the booking. Python refuses a tool it does not have. | `tests/test_turn.py`: `test_a_guard_that_denies_stops_the_booking`, `test_a_tool_the_application_does_not_have_is_refused`; `python tests/mutations.py` plants a booking after a `deny` | The model alone decides what counts as a yes. Nothing caps the tool calls of one turn. |
+| The writer of a trace forges it so that its steps agree. | Nothing, when the recorded inputs and answers agree. `confirmation_flow` catches one case: a booking effect after a guard that denied. | `examples/forged-booked-list.json` and `examples/forged-missing-guards.json` replay clean; `tests/test_verification.py`: `test_a_booking_recorded_although_a_guard_denied_is_inconsistent`, `test_removing_the_models_decision_hides_the_confirmation_from_the_flow_check` | Replay checks a trace against itself. The repository keeps no second record of the calendar. |
 
 ## How a booking works
 

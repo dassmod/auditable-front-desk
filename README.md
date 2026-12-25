@@ -2,6 +2,20 @@
 
 A receptionist agent for a fictional clinic, built so that every booking it makes leaves a record a stranger can re-check. Replay does not prove that this record is complete, that its inputs are true, or that the model chose well.
 
+What a reader can check in two minutes, each item with its limit:
+
+<!-- evidence -->
+- **Eval set.** `evals/cases.jsonl` holds 9 cases. Commit `9843e1a` of 2026-12-15 added their expected outcomes, ten days before the first model run. Each run folder stores the hash of the cases file. Limit: 9 cases are few.
+- **First model run.** 8 of 9 cases pass in every run, and 24 of 27 runs pass. The 95% Wilson interval is 0.56 to 0.98. `evals/runs/baseline/` stores the run of 2026-12-25 with `claude-sonnet-5-5` on commit `074d4a8`. Limit: one model, 3 runs per case, and nothing scores the reply text.
+- **Replay.** `proof-of-agent-run` replays each deterministic step: `match`, `divergence`, or could not check. In the 27 baseline traces it re-derives 117 of 267 steps, and all 117 are `match`. 45 of the 117 are decisions of the 3 guards in `clinic/guards.py`. Limit: it skips the other 150 steps (patient messages, model decisions, agent replies, booking effects), because they are nondeterministic.
+- **Tests.** `python -m pytest` gives 120 passed and 1 xfailed, with no model and no network. `python tests/mutations.py` plants 38 code breaks, one at a time, and a test fails for each. Limit: 3 more planted breaks pass, and the script names them.
+- **Numbers.** `tests/test_readme.py` holds the numbers of this block and of the tables below to the stored run folders.
+- **Run folders.** `evals/run.py` records the commit, whether the tree was clean, and the hashes of the prompt, the tools and the cases. It does not write over a folder.
+- **Forged traces.** `examples/` holds 3 forged traces. Replay reports `divergence` in 1 and finds nothing in 2, and `tests/test_verification.py` holds both results.
+- **CI.** `.github/workflows/tests.yml` runs the tests and the reference eval on each push. Limit: it runs Python 3.14 only, and it does not build the Docker image.
+- **Service.** The agent runs as a FastAPI service with a Gradio chat page, in one Docker container. Limit: `WORKLOG.md` records the last image build on 2026-11-01, and the API has no authentication.
+<!-- end -->
+
 The project has a FastAPI service and a Gradio chat page. The model interprets a patient's words and proposes tool calls, including whether a natural-language reply accepts or declines a proposed slot. Python holds the proposed slot in `pending_start`, runs the booking guards after confirmation, and adds it to that session's calendar only when every guard allows. The recorder captures model choices and application decisions, and `proof-of-agent-run` replays each deterministic step.
 
 This is a learning demo. The clinic and calendar are fictional; do not enter real patient or health information.

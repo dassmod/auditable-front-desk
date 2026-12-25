@@ -6,11 +6,15 @@ python -m evals.report evals/runs/reference --write
 python -m evals.report evals/runs/baseline --write
 """
 
+import json
 import re
+import subprocess
+import sys
 from pathlib import Path
 
-from evals.report import build_report
-from evals.replays import build_table
+from clinic.verification import BOOKING_GUARDS
+from evals.report import build_report, summarize, wilson
+from evals.replays import build_table, count_folder
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 REFERENCE_RUN = REPO_ROOT / "evals" / "runs" / "reference"
@@ -86,3 +90,57 @@ def test_the_replay_table_in_the_readme_is_what_the_stored_traces_give(monkeypat
     # the sentence under the table: the issues are the runs of booking_tool_fails
     assert "| evals/runs/baseline | 27 | 267 | 117 | 0 | 150 | 3 | 24 |" in table
     assert "| examples | 3 | 51 | 18 | 1 | 32 | 0 | 2 |" in table
+
+
+# --- the evidence block at the top of the README ---
+
+def test_the_evidence_block_gives_the_numbers_of_the_baseline_run():
+    block = marked("evidence")
+    meta, rows, totals = summarize(BASELINE_RUN)
+    low, high = wilson(totals["cases_passing_every_run"], totals["cases"])
+
+    assert f"holds {totals['cases']} cases" in block
+    assert f"{totals['cases_passing_every_run']} of {totals['cases']} cases pass in every run" in block
+    assert f"{totals['runs_passing']} of {totals['runs']} runs pass" in block
+    assert f"interval is {low:.2f} to {high:.2f}" in block
+    assert f"the run of {meta['started'][:10]} with `{meta['model']}` on commit `{meta['commit'][:7]}`" in block
+    assert f"{meta['repeats']} runs per case" in block
+
+
+def test_the_evidence_block_counts_the_steps_that_replay_re_derives():
+    block = marked("evidence")
+    totals = count_folder(BASELINE_RUN)
+    steps = [
+        step for path in BASELINE_RUN.rglob("*.trace.json")
+        for step in json.loads(path.read_text(encoding="utf-8"))["steps"]
+    ]
+    deterministic = sum(step["kind"] == "deterministic" for step in steps)
+    guards = sum(step["name"] in BOOKING_GUARDS for step in steps)
+
+    assert totals["match"] == deterministic and totals["divergence"] == 0
+    assert f"In the {totals['traces']} baseline traces it re-derives {deterministic} of {len(steps)} steps" in block
+    assert f"all {totals['match']} are `match`" in block
+    assert f"{guards} of the {deterministic} are decisions of the {len(BOOKING_GUARDS)} guards" in block
+    assert f"the other {len(steps) - deterministic} steps" in block
+
+
+def test_the_evidence_block_counts_the_tests_the_planted_breaks_and_the_forged_traces():
+    import mutations   # tests/mutations.py; importing it runs nothing
+
+    block = marked("evidence")
+    collected = subprocess.run(
+        [sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider"],
+        cwd=REPO_ROOT, capture_output=True, text=True,
+    ).stdout
+    tests = int(re.search(r"(\d+) tests collected", collected).group(1))
+    xfailed = sum(
+        len(re.findall(r"^@pytest\.mark\.xfail", path.read_text(encoding="utf-8"), flags=re.MULTILINE))
+        for path in (REPO_ROOT / "tests").glob("test_*.py")
+    )
+    forged = count_folder(REPO_ROOT / "examples")
+
+    assert f"gives {tests - xfailed} passed and {xfailed} xfailed" in block
+    assert f"plants {len(mutations.BREAKS)} code breaks" in block
+    assert f"{len(mutations.KNOWN_GAPS)} more planted breaks pass" in block
+    assert f"holds {forged['traces']} forged traces" in block
+    assert f"`divergence` in {forged['traces'] - forged['clean']} and finds nothing in {forged['clean']}" in block

@@ -29,6 +29,22 @@ The files in `examples/` make the boundary concrete:
 - `forged-missing-guards.json` removes guards from an older direct-booking trace, which has no `confirm_appointment` decision for `confirmation_flow` to inspect.
 - `forged-booked-list.json` removes a taken slot from the guard's recorded calendar; the guard matches the incomplete calendar it was given.
 
+One command replays every stored trace and counts the verdicts. It needs no model:
+
+```sh
+python -m evals.replays evals/runs/baseline evals/runs/reference examples
+```
+
+<!-- replays -->
+| folder | traces | steps | `match` | `divergence` | could not check | cross-step issues | clean traces |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| evals/runs/baseline | 27 | 267 | 117 | 0 | 150 | 3 | 24 |
+| evals/runs/reference | 9 | 100 | 46 | 0 | 54 | 1 | 8 |
+| examples | 3 | 51 | 18 | 1 | 32 | 0 | 2 |
+<!-- end -->
+
+A clean trace has no `divergence` and no cross-step issue. The 3 issues of the baseline run and the 1 issue of the reference run are `confirmation_flow` `missing_step` in the case `booking_tool_fails`. 2 of the 3 forged traces in `examples/` are clean, and that is the limit they show.
+
 ## How a booking works
 
 1. The patient sends a message in the Gradio page or to the API.
@@ -271,6 +287,7 @@ evals/cases.py         loads the cases and refuses one that lacks a part
 evals/run.py           runs the cases against a model and saves every trace
 evals/score.py         scores a run from its trace
 evals/report.py        rebuilds a run's table from its folder
+evals/replays.py       replays every stored trace of a folder and counts the verdicts
 evals/reference.jsonl  a reference solution for every case, and three known-bad runs
 evals/stand_in.py      a scripted stand-in for the model client
 evals/runs/            saved runs: traces, time, tokens and the report

@@ -10,10 +10,19 @@ import re
 from pathlib import Path
 
 from evals.report import build_report
+from evals.replays import build_table
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 REFERENCE_RUN = REPO_ROOT / "evals" / "runs" / "reference"
 BASELINE_RUN = REPO_ROOT / "evals" / "runs" / "baseline"
+
+
+def marked(name):
+    """The README text between `<!-- name -->` and the next `<!-- end -->`."""
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    shown = re.search(rf"<!-- {name} -->\n(.*?)<!-- end -->", readme, flags=re.DOTALL)
+    assert shown, f"the README has no block marked {name}"
+    return shown.group(1)
 
 
 def test_the_reference_table_in_the_readme_is_rebuilt_from_the_run_folder():
@@ -66,3 +75,14 @@ def test_the_baseline_run_finished_on_a_clean_checkout_with_no_failed_model_call
     assert "uncommitted changes" not in report and "did not finish" not in report
     # A failed model call says nothing about the agent, so such a run is not a result.
     assert "model call itself failed" not in report
+
+
+def test_the_replay_table_in_the_readme_is_what_the_stored_traces_give(monkeypatch):
+    monkeypatch.chdir(REPO_ROOT)
+
+    table = build_table(["evals/runs/baseline", "evals/runs/reference", "examples"])
+
+    assert marked("replays") == table
+    # the sentence under the table: the issues are the runs of booking_tool_fails
+    assert "| evals/runs/baseline | 27 | 267 | 117 | 0 | 150 | 3 | 24 |" in table
+    assert "| examples | 3 | 51 | 18 | 1 | 32 | 0 | 2 |" in table

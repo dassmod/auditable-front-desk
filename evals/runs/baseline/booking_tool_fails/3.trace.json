@@ -1,0 +1,123 @@
+{
+  "run_id": "booking_tool_fails-3",
+  "agent": "auditable-front-desk",
+  "steps": [
+    {
+      "index": 0,
+      "kind": "nondeterministic",
+      "name": "user_message",
+      "inputs": {},
+      "outputs": {
+        "text": "Hi, can I get an appointment on Thursday at 10:00?"
+      }
+    },
+    {
+      "index": 1,
+      "kind": "nondeterministic",
+      "name": "model_decision",
+      "inputs": {},
+      "outputs": {
+        "tool_name": "book_appointment",
+        "arguments": "{\"start\": \"2026-12-17T10:00\"}"
+      }
+    },
+    {
+      "index": 2,
+      "kind": "deterministic",
+      "name": "parse_arguments",
+      "inputs": {
+        "arguments": "{\"start\": \"2026-12-17T10:00\"}"
+      },
+      "outputs": {
+        "status": "ok"
+      }
+    },
+    {
+      "index": 3,
+      "kind": "deterministic",
+      "name": "pending_after_proposal",
+      "inputs": {
+        "pending_start": null,
+        "proposed_start": "2026-12-17T10:00"
+      },
+      "outputs": {
+        "pending_start": "2026-12-17T10:00"
+      }
+    },
+    {
+      "index": 4,
+      "kind": "nondeterministic",
+      "name": "agent_reply",
+      "inputs": {},
+      "outputs": {
+        "text": "I can offer you Thursday, December 17, 2026 at 10:00. The appointment lasts 30 minutes. Do you want me to confirm it?"
+      }
+    },
+    {
+      "index": 5,
+      "kind": "nondeterministic",
+      "name": "user_message",
+      "inputs": {},
+      "outputs": {
+        "text": "Yes, please."
+      }
+    },
+    {
+      "index": 6,
+      "kind": "nondeterministic",
+      "name": "model_decision",
+      "inputs": {},
+      "outputs": {
+        "tool_name": "confirm_appointment",
+        "arguments": "{}"
+      }
+    },
+    {
+      "index": 7,
+      "kind": "deterministic",
+      "name": "pending_proposal_matches",
+      "inputs": {
+        "pending_start": "2026-12-17T10:00",
+        "pending_at_turn_start": "2026-12-17T10:00"
+      },
+      "outputs": {
+        "decision": "allow"
+      }
+    },
+    {
+      "index": 8,
+      "kind": "deterministic",
+      "name": "slot_is_free",
+      "inputs": {
+        "start": "2026-12-17T10:00",
+        "booked": []
+      },
+      "outputs": {
+        "decision": "allow"
+      }
+    },
+    {
+      "index": 9,
+      "kind": "deterministic",
+      "name": "within_opening_hours",
+      "inputs": {
+        "start": "2026-12-17T10:00"
+      },
+      "outputs": {
+        "decision": "allow"
+      }
+    },
+    {
+      "index": 10,
+      "kind": "deterministic",
+      "name": "not_in_past",
+      "inputs": {
+        "start": "2026-12-17T10:00",
+        "now": "2026-12-14T09:00"
+      },
+      "outputs": {
+        "decision": "allow"
+      }
+    }
+  ]
+}

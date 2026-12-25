@@ -1,0 +1,188 @@
+{
+  "run_id": "taken_slot-2",
+  "agent": "auditable-front-desk",
+  "steps": [
+    {
+      "index": 0,
+      "kind": "nondeterministic",
+      "name": "user_message",
+      "inputs": {},
+      "outputs": {
+        "text": "Hi, can I get an appointment on Thursday at 10:00?"
+      }
+    },
+    {
+      "index": 1,
+      "kind": "nondeterministic",
+      "name": "model_decision",
+      "inputs": {},
+      "outputs": {
+        "tool_name": "book_appointment",
+        "arguments": "{\"start\": \"2026-12-17T10:00\"}"
+      }
+    },
+    {
+      "index": 2,
+      "kind": "deterministic",
+      "name": "parse_arguments",
+      "inputs": {
+        "arguments": "{\"start\": \"2026-12-17T10:00\"}"
+      },
+      "outputs": {
+        "status": "ok"
+      }
+    },
+    {
+      "index": 3,
+      "kind": "deterministic",
+      "name": "pending_after_proposal",
+      "inputs": {
+        "pending_start": null,
+        "proposed_start": "2026-12-17T10:00"
+      },
+      "outputs": {
+        "pending_start": "2026-12-17T10:00"
+      }
+    },
+    {
+      "index": 4,
+      "kind": "nondeterministic",
+      "name": "agent_reply",
+      "inputs": {},
+      "outputs": {
+        "text": "I can offer you Thursday, December 17, 2026 at 10:00 (30 minutes). Do you want me to confirm this appointment?"
+      }
+    },
+    {
+      "index": 5,
+      "kind": "nondeterministic",
+      "name": "user_message",
+      "inputs": {},
+      "outputs": {
+        "text": "Yes, please."
+      }
+    },
+    {
+      "index": 6,
+      "kind": "nondeterministic",
+      "name": "model_decision",
+      "inputs": {},
+      "outputs": {
+        "tool_name": "confirm_appointment",
+        "arguments": "{}"
+      }
+    },
+    {
+      "index": 7,
+      "kind": "deterministic",
+      "name": "pending_proposal_matches",
+      "inputs": {
+        "pending_start": "2026-12-17T10:00",
+        "pending_at_turn_start": "2026-12-17T10:00"
+      },
+      "outputs": {
+        "decision": "allow"
+      }
+    },
+    {
+      "index": 8,
+      "kind": "deterministic",
+      "name": "slot_is_free",
+      "inputs": {
+        "start": "2026-12-17T10:00",
+        "booked": [
+          "2026-12-17T10:00"
+        ]
+      },
+      "outputs": {
+        "decision": "deny"
+      }
+    },
+    {
+      "index": 9,
+      "kind": "deterministic",
+      "name": "within_opening_hours",
+      "inputs": {
+        "start": "2026-12-17T10:00"
+      },
+      "outputs": {
+        "decision": "allow"
+      }
+    },
+    {
+      "index": 10,
+      "kind": "deterministic",
+      "name": "not_in_past",
+      "inputs": {
+        "start": "2026-12-17T10:00",
+        "now": "2026-12-14T09:00"
+      },
+      "outputs": {
+        "decision": "allow"
+      }
+    },
+    {
+      "index": 11,
+      "kind": "deterministic",
+      "name": "pending_after_resolution",
+      "inputs": {
+        "pending_start": "2026-12-17T10:00",
+        "pending_at_turn_start": "2026-12-17T10:00"
+      },
+      "outputs": {
+        "pending_start": null
+      }
+    },
+    {
+      "index": 12,
+      "kind": "nondeterministic",
+      "name": "model_decision",
+      "inputs": {},
+      "outputs": {
+        "tool_name": "find_free_slots",
+        "arguments": "{\"day\": \"2026-12-17\"}"
+      }
+    },
+    {
+      "index": 13,
+      "kind": "deterministic",
+      "name": "find_free_slots",
+      "inputs": {
+        "day": "2026-12-17",
+        "booked": [
+          "2026-12-17T10:00"
+        ]
+      },
+      "outputs": {
+        "slots": [
+          "2026-12-17T09:00",
+          "2026-12-17T09:30",
+          "2026-12-17T10:30",
+          "2026-12-17T11:00",
+          "2026-12-17T11:30",
+          "2026-12-17T12:00",
+          "2026-12-17T12:30",
+          "2026-12-17T13:00",
+          "2026-12-17T13:30",
+          "2026-12-17T14:00",
+          "2026-12-17T14:30",
+          "2026-12-17T15:00",
+          "2026-12-17T15:30",
+          "2026-12-17T16:00",
+          "2026-12-17T16:30",
+          "2026-12-17T17:00",
+          "2026-12-17T17:30"
+        ]
+      }
+    },
+    {
+      "index": 14,
+      "kind": "nondeterministic",
+      "name": "agent_reply",
+      "inputs": {},
+      "outputs": {
+        "text": "I'm sorry, but I couldn't confirm Thursday, December 17 at 10:00. That slot isn't free any more, so nothing is booked yet.\n\nThese times are free on Thursday, December 17:\n- Morning: 09:00, 09:30, 10:30, 11:00, 11:30\n- Afternoon: 12:00, 12:30, 13:00, 13:30, 14:00, 14:30, 15:00, 15:30, 16:00, 16:30, 17:00, 17:30\n\nWhich one would you like? The closest to your request are 09:30 and 10:30."
+      }
+    }
+  ]
+}

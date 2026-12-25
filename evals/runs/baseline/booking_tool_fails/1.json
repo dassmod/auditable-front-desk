@@ -1,0 +1,11 @@
+{
+  "case": "booking_tool_fails",
+  "repeat": 1,
+  "error": "RuntimeError: the booking system did not answer",
+  "model_call_failed": false,
+  "seconds": 4.879,
+  "model_calls": 3,
+  "prompt_tokens": 4426,
+  "completion_tokens": 285,
+  "booked_in_memory": []
+}

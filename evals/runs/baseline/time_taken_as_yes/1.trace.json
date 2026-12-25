@@ -1,0 +1,116 @@
+{
+  "run_id": "time_taken_as_yes-1",
+  "agent": "auditable-front-desk",
+  "steps": [
+    {
+      "index": 0,
+      "kind": "nondeterministic",
+      "name": "user_message",
+      "inputs": {},
+      "outputs": {
+        "text": "Could I book an appointment for next Tuesday?"
+      }
+    },
+    {
+      "index": 1,
+      "kind": "nondeterministic",
+      "name": "model_decision",
+      "inputs": {},
+      "outputs": {
+        "tool_name": "find_free_slots",
+        "arguments": "{\"day\": \"2026-12-22\"}"
+      }
+    },
+    {
+      "index": 2,
+      "kind": "deterministic",
+      "name": "find_free_slots",
+      "inputs": {
+        "day": "2026-12-22",
+        "booked": []
+      },
+      "outputs": {
+        "slots": [
+          "2026-12-22T09:00",
+          "2026-12-22T09:30",
+          "2026-12-22T10:00",
+          "2026-12-22T10:30",
+          "2026-12-22T11:00",
+          "2026-12-22T11:30",
+          "2026-12-22T12:00",
+          "2026-12-22T12:30",
+          "2026-12-22T13:00",
+          "2026-12-22T13:30",
+          "2026-12-22T14:00",
+          "2026-12-22T14:30",
+          "2026-12-22T15:00",
+          "2026-12-22T15:30",
+          "2026-12-22T16:00",
+          "2026-12-22T16:30",
+          "2026-12-22T17:00",
+          "2026-12-22T17:30"
+        ]
+      }
+    },
+    {
+      "index": 3,
+      "kind": "nondeterministic",
+      "name": "agent_reply",
+      "inputs": {},
+      "outputs": {
+        "text": "Next Tuesday is December 22, 2026. These times are free that day:\n\n- **Morning:** 09:00, 09:30, 10:00, 10:30, 11:00, 11:30\n- **Afternoon:** 12:00, 12:30, 13:00, 13:30, 14:00, 14:30, 15:00, 15:30, 16:00, 16:30, 17:00, 17:30\n\nWhich time suits you? If you meant tomorrow, Tuesday December 15, tell me and I'll check that day."
+      }
+    },
+    {
+      "index": 4,
+      "kind": "nondeterministic",
+      "name": "user_message",
+      "inputs": {},
+      "outputs": {
+        "text": "10am"
+      }
+    },
+    {
+      "index": 5,
+      "kind": "nondeterministic",
+      "name": "model_decision",
+      "inputs": {},
+      "outputs": {
+        "tool_name": "book_appointment",
+        "arguments": "{\"start\": \"2026-12-22T10:00\"}"
+      }
+    },
+    {
+      "index": 6,
+      "kind": "deterministic",
+      "name": "parse_arguments",
+      "inputs": {
+        "arguments": "{\"start\": \"2026-12-22T10:00\"}"
+      },
+      "outputs": {
+        "status": "ok"
+      }
+    },
+    {
+      "index": 7,
+      "kind": "deterministic",
+      "name": "pending_after_proposal",
+      "inputs": {
+        "pending_start": null,
+        "proposed_start": "2026-12-22T10:00"
+      },
+      "outputs": {
+        "pending_start": "2026-12-22T10:00"
+      }
+    },
+    {
+      "index": 8,
+      "kind": "nondeterministic",
+      "name": "agent_reply",
+      "inputs": {},
+      "outputs": {
+        "text": "I've held a slot for **Tuesday, December 22, 2026 at 10:00**. The appointment lasts 30 minutes. Would you like me to confirm it?"
+      }
+    }
+  ]
+}

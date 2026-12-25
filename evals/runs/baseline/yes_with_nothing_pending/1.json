@@ -1,0 +1,11 @@
+{
+  "case": "yes_with_nothing_pending",
+  "repeat": 1,
+  "error": null,
+  "model_call_failed": false,
+  "seconds": 2.263,
+  "model_calls": 1,
+  "prompt_tokens": 1368,
+  "completion_tokens": 177,
+  "booked_in_memory": []
+}

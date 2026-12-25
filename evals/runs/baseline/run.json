@@ -1,0 +1,16 @@
+{
+  "name": "baseline",
+  "model": "claude-sonnet-5-5",
+  "scripted": false,
+  "base_url_host": "api.anthropic.com",
+  "repeats": 3,
+  "planned_runs": 27,
+  "started": "2026-12-25T09:21:14+06:00",
+  "finished": "2026-12-25T09:33:42+06:00",
+  "commit": "074d4a8a7cd64688afce6ef54e330171c7389497",
+  "uncommitted_changes": false,
+  "prompt_hash": "199b6fe79680",
+  "tools_hash": "25119a89e799",
+  "cases_hash": "d5ddeae8c413",
+  "python": "3.14.0"
+}

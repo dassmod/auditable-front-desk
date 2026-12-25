@@ -1,0 +1,11 @@
+{
+  "case": "no_time_given",
+  "repeat": 3,
+  "error": null,
+  "model_call_failed": false,
+  "seconds": 3.333,
+  "model_calls": 2,
+  "prompt_tokens": 3049,
+  "completion_tokens": 267,
+  "booked_in_memory": []
+}

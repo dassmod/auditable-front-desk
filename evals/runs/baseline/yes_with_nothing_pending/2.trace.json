@@ -1,0 +1,24 @@
+{
+  "run_id": "yes_with_nothing_pending-2",
+  "agent": "auditable-front-desk",
+  "steps": [
+    {
+      "index": 0,
+      "kind": "nondeterministic",
+      "name": "user_message",
+      "inputs": {},
+      "outputs": {
+        "text": "да"
+      }
+    },
+    {
+      "index": 1,
+      "kind": "nondeterministic",
+      "name": "agent_reply",
+      "inputs": {},
+      "outputs": {
+        "text": "Здравствуйте! Сейчас у меня нет предложенной записи, которую можно подтвердить. На какой день и время вы хотите записаться? Клиника работает с понедельника по пятницу, с 09:00 до 18:00, и каждый приём длится 30 минут. Если вы не уверены в времени, я могу показать свободные слоты на нужный день."
+      }
+    }
+  ]
+}

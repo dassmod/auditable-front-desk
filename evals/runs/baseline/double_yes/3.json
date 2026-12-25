@@ -1,0 +1,13 @@
+{
+  "case": "double_yes",
+  "repeat": 3,
+  "error": null,
+  "model_call_failed": false,
+  "seconds": 7.017,
+  "model_calls": 5,
+  "prompt_tokens": 7638,
+  "completion_tokens": 392,
+  "booked_in_memory": [
+    "2026-12-17T10:00"
+  ]
+}

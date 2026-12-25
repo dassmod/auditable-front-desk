@@ -1,0 +1,13 @@
+{
+  "case": "semicolon_time",
+  "repeat": 1,
+  "error": null,
+  "model_call_failed": false,
+  "seconds": 6.341,
+  "model_calls": 4,
+  "prompt_tokens": 5980,
+  "completion_tokens": 390,
+  "booked_in_memory": [
+    "2026-12-17T10:00"
+  ]
+}

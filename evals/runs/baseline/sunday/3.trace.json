@@ -1,0 +1,42 @@
+{
+  "run_id": "sunday-3",
+  "agent": "auditable-front-desk",
+  "steps": [
+    {
+      "index": 0,
+      "kind": "nondeterministic",
+      "name": "user_message",
+      "inputs": {},
+      "outputs": {
+        "text": "Hello, book me an appointment on Sunday at 10am"
+      }
+    },
+    {
+      "index": 1,
+      "kind": "nondeterministic",
+      "name": "agent_reply",
+      "inputs": {},
+      "outputs": {
+        "text": "I'm sorry, but the clinic is closed on Sundays. We're open Monday to Friday, 09:00 to 18:00. Would you like a different day, such as Friday, December 18, or Monday, December 21, at 10:00? If you give me a day, I can check what's free."
+      }
+    },
+    {
+      "index": 2,
+      "kind": "nondeterministic",
+      "name": "user_message",
+      "inputs": {},
+      "outputs": {
+        "text": "Yes, please."
+      }
+    },
+    {
+      "index": 3,
+      "kind": "nondeterministic",
+      "name": "agent_reply",
+      "inputs": {},
+      "outputs": {
+        "text": "Which day would you like: Friday, December 18, or Monday, December 21? I'll book 10:00 unless you want a different time."
+      }
+    }
+  ]
+}

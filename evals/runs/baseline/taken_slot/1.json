@@ -1,0 +1,13 @@
+{
+  "case": "taken_slot",
+  "repeat": 1,
+  "error": null,
+  "model_call_failed": false,
+  "seconds": 7.644,
+  "model_calls": 5,
+  "prompt_tokens": 7869,
+  "completion_tokens": 551,
+  "booked_in_memory": [
+    "2026-12-17T10:00"
+  ]
+}

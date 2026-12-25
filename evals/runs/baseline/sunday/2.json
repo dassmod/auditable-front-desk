@@ -1,0 +1,11 @@
+{
+  "case": "sunday",
+  "repeat": 2,
+  "error": null,
+  "model_call_failed": false,
+  "seconds": 4.001,
+  "model_calls": 2,
+  "prompt_tokens": 2866,
+  "completion_tokens": 321,
+  "booked_in_memory": []
+}

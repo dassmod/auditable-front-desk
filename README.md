@@ -1,6 +1,6 @@
 # auditable-front-desk
 
-A receptionist agent for a fictional clinic, built so that every booking it makes leaves a record a stranger can re-check.
+A receptionist agent for a fictional clinic, built so that every booking it makes leaves a record a stranger can re-check. Replay does not prove that this record is complete, that its inputs are true, or that the model chose well.
 
 The project has a FastAPI service and a Gradio chat page. The model interprets a patient's words and proposes tool calls, including whether a natural-language reply accepts or declines a pending appointment proposal. Python holds the proposed slot, runs the booking guards after confirmation, and adds it to that session's calendar only when every guard allows. The recorder captures model choices and application decisions, and `proof-of-agent-run` replays the deterministic ones.
 

@@ -92,6 +92,17 @@ def test_the_replay_table_in_the_readme_is_what_the_stored_traces_give(monkeypat
     assert "| examples | 3 | 51 | 18 | 1 | 32 | 0 | 2 |" in table
 
 
+def test_the_cost_line_under_the_baseline_table_is_what_the_run_folder_gives():
+    line = marked("baseline cost")
+    meta, rows, totals = summarize(BASELINE_RUN)
+    records = [json.loads(path.read_text(encoding="utf-8")) for path in BASELINE_RUN.glob("*/[0-9].json")]
+    priced = build_report(BASELINE_RUN, price_in=2, price_out=10)
+
+    assert len(records) == totals["runs"]
+    assert f"The run is of {meta['started'][:10]} and made {sum(r['model_calls'] for r in records)} model calls" in line
+    assert re.search(r"\$[\d.]+ for the whole run, \$[\d.]+ per run of a case", priced).group(0) in line
+
+
 # --- the evidence block at the top of the README ---
 
 def test_the_evidence_block_gives_the_numbers_of_the_baseline_run():

@@ -8,7 +8,7 @@ What a reader can check in two minutes, each item with its limit:
 - **Eval set.** `evals/cases.jsonl` holds 9 cases. Commit `9843e1a` of 2026-12-15 added their expected outcomes, ten days before the first model run. Each run folder stores the hash of the cases file. Limit: 9 cases are few.
 - **First model run.** 8 of 9 cases pass in every run, and 24 of 27 runs pass. The 95% Wilson interval is 0.56 to 0.98. `evals/runs/baseline/` stores the run of 2026-12-25 with `claude-sonnet-5-5` on commit `074d4a8`. Limit: one model, 3 runs per case, and nothing scores the reply text.
 - **Replay.** `proof-of-agent-run` replays each deterministic step: `match`, `divergence`, or could not check. In the 27 baseline traces it re-derives 117 of 267 steps, and all 117 are `match`. 45 of the 117 are decisions of the 3 guards in `clinic/guards.py`. Limit: it skips the other 150 steps (patient messages, model decisions, agent replies, booking effects), because they are nondeterministic.
-- **Tests.** `python -m pytest` gives 121 passed and 1 xfailed, with no model and no network. `python tests/mutations.py` plants 38 code breaks, one at a time, and a test fails for each. Limit: 3 more planted breaks pass, and the script names them.
+- **Tests.** `python -m pytest` gives 122 passed and 1 xfailed, with no model and no network. `python tests/mutations.py` plants 38 code breaks, one at a time, and a test fails for each. Limit: 3 more planted breaks pass, and the script names them.
 - **Numbers.** `tests/test_readme.py` holds the numbers of this block and of the tables below to the stored run folders.
 - **Run folders.** `evals/run.py` records the commit, whether the tree was clean, and the hashes of the prompt, the tools and the cases. It does not write over a folder.
 - **Forged traces.** `examples/` holds 3 forged traces. Replay reports `divergence` in 1 and finds nothing in 2, and `tests/test_verification.py` holds both results.
@@ -234,6 +234,10 @@ The first model result is in `evals/runs/baseline/`. The command was `python -m 
 - Model tool calls with an unknown tool or refused arguments: 0.
 - Not scored: what the agent said. 2 case(s) also expect a certain reply (booking_tool_fails, sunday), and that half needs a reader or a judge.
 - Error in booking_tool_fails (3 of 3 runs): `RuntimeError: the booking system did not answer`
+<!-- end -->
+
+<!-- baseline cost -->
+The run is of 2026-12-25 and made 90 model calls that returned. `python -m evals.report evals/runs/baseline --price-in 2 --price-out 10` gives $0.3783 for the whole run, $0.0140 per run of a case. `WORKLOG.md` records $2 in and $10 out per million tokens as the provider's prices for this model on that day.
 <!-- end -->
 
 The 207.6 seconds of `time_taken_as_yes` come from one of its three runs. The time of that run shows that one model call got no answer, and that the client waited until its time limit and then sent the call again. The run folder does not record this.

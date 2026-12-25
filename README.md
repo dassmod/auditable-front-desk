@@ -174,9 +174,35 @@ It gives, for every case, how many runs passed, and for the suite the share of c
 
 A run that is stopped half way keeps what it saved, and the report says how many runs it covers. A model call that fails, such as a rate limit or a timeout, is counted as an error and listed apart from an error of the application. The runner does not write over a folder that exists.
 
-**No model result is published here yet.**
+The first model result is in `evals/runs/baseline/`. The command was `python -m evals.run --name baseline --repeats 3`.
 
-What is published is the run that needs no model. Every case has a reference solution in `evals/reference.jsonl`: the tool calls a correct agent could make. `python -m evals.run --reference` plays them through the real application code, with a script in the model's place. This checks the cases, the scorer and the application. It says nothing about a model.
+<!-- evals/runs/baseline -->
+- Model: `claude-sonnet-5-5` at `api.anthropic.com`
+- Commit: `074d4a8`
+
+| case | runs | pass | fail | error | every run passes | seconds per run | tokens per run |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| thursday_10_yes | 3 | 3 | 0 | 0 | yes | 6.1 | 6336 |
+| double_yes | 3 | 3 | 0 | 0 | yes | 6.7 | 8030 |
+| taken_slot | 3 | 3 | 0 | 0 | yes | 7.8 | 8414 |
+| no_time_given | 3 | 3 | 0 | 0 | yes | 3.4 | 3317 |
+| yes_with_nothing_pending | 3 | 3 | 0 | 0 | yes | 2.3 | 1550 |
+| semicolon_time | 3 | 3 | 0 | 0 | yes | 5.9 | 6362 |
+| time_taken_as_yes | 3 | 3 | 0 | 0 | yes | 207.6 | 7263 |
+| booking_tool_fails | 3 | 0 | 0 | 3 | no | 4.8 | 4751 |
+| sunday | 3 | 3 | 0 | 0 | yes | 4.8 | 3282 |
+
+- Cases that pass in every run: 8 of 9. 95% Wilson interval: 0.56 to 0.98.
+- Runs that pass: 24 of 27.
+- Traces that replay with no divergence and no cross-step issue: 24 of 27.
+- Model tool calls with an unknown tool or refused arguments: 0.
+- Not scored: what the agent said. 2 case(s) also expect a certain reply (booking_tool_fails, sunday), and that half needs a reader or a judge.
+- Error in booking_tool_fails (3 of 3 runs): `RuntimeError: the booking system did not answer`
+<!-- end -->
+
+The 207.6 seconds of `time_taken_as_yes` come from one of its three runs. The time of that run shows that one model call got no answer, and that the client waited until its time limit and then sent the call again. The run folder does not record this.
+
+The run that needs no model is published too. Every case has a reference solution in `evals/reference.jsonl`: the tool calls a correct agent could make. `python -m evals.run --reference` plays them through the real application code, with a script in the model's place. This checks the cases, the scorer and the application. It says nothing about a model.
 
 <!-- evals/runs/reference -->
 | case | runs | pass | fail | error | every run passes | seconds per run | tokens per run |

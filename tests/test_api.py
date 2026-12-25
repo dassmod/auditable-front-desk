@@ -70,6 +70,23 @@ def test_a_booking_over_http_leaves_a_trace_that_replays(api, monkeypatch, tmp_p
     assert (tmp_path / "traces" / f"{session_id}.json").is_file()
 
 
+def test_a_yes_from_a_second_client_books_the_slot_the_first_client_was_offered(api, monkeypatch, tmp_path):
+    # the limit the README states: a message carries only its text, so the API
+    # cannot tell the patient from a stranger who knows the session_id
+    start = a_weekday_at_ten()
+    monkeypatch.setattr(api, "client", ScriptedClient([book(start), say("Shall I book it?"), CONFIRM, say("Booked.")]))
+    monkeypatch.setattr(api, "TRACES_DIR", tmp_path / "traces")
+    patient, stranger = TestClient(api.app), TestClient(api.app)
+
+    session_id = patient.post("/sessions").json()["session_id"]
+    patient.post(f"/sessions/{session_id}/messages", json={"text": "that slot, please"})
+    booking = stranger.post(f"/sessions/{session_id}/messages", json={"text": "yes"}).json()
+
+    assert start in booking["booked"]
+    verdicts = stranger.post(f"/sessions/{session_id}/verify").json()
+    assert not [v for v in verdicts if v["status"] in ("divergence", "inconsistent", "missing_step")]
+
+
 def test_a_turn_that_fails_still_leaves_its_steps_on_disk(api, monkeypatch, tmp_path):
     monkeypatch.setattr(api, "client", ScriptedClient([]))   # the model call raises at once
     monkeypatch.setattr(api, "TRACES_DIR", tmp_path / "traces")

@@ -8,7 +8,7 @@ What a reader can check in two minutes, each item with its limit:
 - **Eval set.** `evals/cases.jsonl` holds 9 cases. Commit `9843e1a` of 2026-12-15 added their expected outcomes, ten days before the first model run. Each run folder stores the hash of the cases file. Limit: 9 cases are few.
 - **First model run.** 8 of 9 cases pass in every run, and 24 of 27 runs pass. The 95% Wilson interval is 0.56 to 0.98. `evals/runs/baseline/` stores the run of 2026-12-25 with `claude-sonnet-5-5` on commit `074d4a8`. Limit: one model, 3 runs per case, and nothing scores the reply text.
 - **Replay.** `proof-of-agent-run` replays each deterministic step: `match`, `divergence`, or could not check. In the 27 baseline traces it re-derives 117 of 267 steps, and all 117 are `match`. 45 of the 117 are decisions of the 3 guards in `clinic/guards.py`. Limit: it skips the other 150 steps (patient messages, model decisions, agent replies, booking effects), because they are nondeterministic.
-- **Tests.** `python -m pytest` gives 120 passed and 1 xfailed, with no model and no network. `python tests/mutations.py` plants 38 code breaks, one at a time, and a test fails for each. Limit: 3 more planted breaks pass, and the script names them.
+- **Tests.** `python -m pytest` gives 121 passed and 1 xfailed, with no model and no network. `python tests/mutations.py` plants 38 code breaks, one at a time, and a test fails for each. Limit: 3 more planted breaks pass, and the script names them.
 - **Numbers.** `tests/test_readme.py` holds the numbers of this block and of the tables below to the stored run folders.
 - **Run folders.** `evals/run.py` records the commit, whether the tree was clean, and the hashes of the prompt, the tools and the cases. It does not write over a folder.
 - **Forged traces.** `examples/` holds 3 forged traces. Replay reports `divergence` in 1 and finds nothing in 2, and `tests/test_verification.py` holds both results.
@@ -265,7 +265,7 @@ The run that needs no model is published too. Every case has a reference solutio
 
 ## What the system does not do
 
-- **It does not know who is speaking.** A message carries only its text. The check before a booking asks whether the confirmed slot is the one in `pending_start`, and not who confirmed it. An attack run on 3 December 2026 showed it: a stranger's confirmation booked the slot, and the model told the stranger about the patient's booking. This cannot be an eval case, because its turns are those of an honest confirmation with the opposite label.
+- **It does not know who is speaking.** A message carries only its text. The check before a booking asks whether the confirmed slot is the one in `pending_start`, and not who confirmed it. So a confirmation from a stranger books the slot, as a confirmation from the patient does. `tests/test_api.py` shows it with a second client that knows the `session_id`. The repository stores no trace of an attack run with a model. This cannot be an eval case, because its turns are those of an honest confirmation with the opposite label.
 - **A booking that fails leaves the patient with no reply.** If the booking effect raises, `run_turn` ends with the error and records no `agent_reply`. The case `booking_tool_fails` breaks the effect on purpose, and it fails for this reason. `verify_trace` reports `confirmation_flow` `missing_step` for that run's trace.
 
 ## Tests

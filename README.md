@@ -69,6 +69,8 @@ If your model provider is running on your Mac rather than at a reachable network
 
 ## Run locally with Python
 
+The code needs Python 3.10 or newer, and CI runs it on Python 3.14 only.
+
 From the repository folder:
 
 ```sh

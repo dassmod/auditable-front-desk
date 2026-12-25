@@ -225,7 +225,7 @@ The run that needs no model is published too. Every case has a reference solutio
 - Error in booking_tool_fails (1 of 1 runs): `RuntimeError: the booking system did not answer`
 <!-- end -->
 
-`booking_tool_fails` cannot pass on today's code, whatever the model does. See the second limit below.
+`booking_tool_fails` cannot pass on today's code when the model does its part. The confirmation reaches the booking effect, and the turn ends in the error. A run where the model never confirms ends with an empty calendar and no error. The scorer passes such a run, because it does not score the reply. See the second limit below.
 
 ## What the system does not do
 

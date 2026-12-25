@@ -269,7 +269,7 @@ evals/cases.py         loads the cases and refuses one that lacks a part
 evals/run.py           runs the cases against a model and saves every trace
 evals/score.py         scores a run from its trace
 evals/report.py        rebuilds a run's table from its folder
-evals/reference.jsonl  a reference solution for every case, and a few known-bad runs
+evals/reference.jsonl  a reference solution for every case, and three known-bad runs
 evals/stand_in.py      a scripted stand-in for the model client
 evals/runs/            saved runs: traces, time, tokens and the report
 tests/                 tests that need no model, and mutations.py to check them

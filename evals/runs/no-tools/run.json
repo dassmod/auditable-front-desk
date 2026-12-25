@@ -1,0 +1,16 @@
+{
+  "name": "no-tools",
+  "model": "an agent that never calls a tool (no model)",
+  "scripted": true,
+  "base_url_host": null,
+  "repeats": 1,
+  "planned_runs": 9,
+  "started": "2026-12-25T13:41:44+06:00",
+  "finished": "2026-12-25T13:41:44+06:00",
+  "commit": "4ab33efbfb694c281d84f683429156e63c6b57cc",
+  "uncommitted_changes": false,
+  "prompt_hash": "199b6fe79680",
+  "tools_hash": "25119a89e799",
+  "cases_hash": "d5ddeae8c413",
+  "python": "3.14.0"
+}

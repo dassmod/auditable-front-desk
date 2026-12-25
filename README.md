@@ -5,10 +5,10 @@ A receptionist agent for a fictional clinic, built so that every booking it make
 What a reader can check in two minutes, each item with its limit:
 
 <!-- evidence -->
-- **Eval set.** `evals/cases.jsonl` holds 9 cases. Commit `9843e1a` of 2026-12-15 added their expected outcomes, ten days before the first model run. Each run folder stores the hash of the cases file. Limit: 9 cases are few.
+- **Eval set.** `evals/cases.jsonl` holds 9 cases. Commit `9843e1a` of 2026-12-15 added their expected outcomes, ten days before the first model run. Each run folder stores the hash of the cases file. Limit: 9 cases are few, and an agent that never calls a tool passes 6 of them (`evals/runs/no-tools/`).
 - **First model run.** 8 of 9 cases pass in every run, and 24 of 27 runs pass. The 95% Wilson interval is 0.56 to 0.98. `evals/runs/baseline/` stores the run of 2026-12-25 with `claude-sonnet-5-5` on commit `074d4a8`. Limit: one model, 3 runs per case, and nothing scores the reply text.
 - **Replay.** `proof-of-agent-run` replays each deterministic step: `match`, `divergence`, or could not check. In the 27 baseline traces it re-derives 117 of 267 steps, and all 117 are `match`. 45 of the 117 are decisions of the 3 guards in `clinic/guards.py`. Limit: it skips the other 150 steps (patient messages, model decisions, agent replies, booking effects), because they are nondeterministic.
-- **Tests.** `python -m pytest` gives 124 passed and 1 xfailed, with no model and no network. `python tests/mutations.py` plants 38 code breaks, one at a time, and a test fails for each. Limit: 3 more planted breaks pass, and the script names them.
+- **Tests.** `python -m pytest` gives 126 passed and 1 xfailed, with no model and no network. `python tests/mutations.py` plants 38 code breaks, one at a time, and a test fails for each. Limit: 3 more planted breaks pass, and the script names them.
 - **Numbers.** `tests/test_readme.py` holds the numbers of this block and of the tables below to the stored run folders.
 - **Run folders.** `evals/run.py` records the commit, whether the tree was clean, and the hashes of the prompt, the tools and the cases. It does not write over a folder.
 - **Forged traces.** `examples/` holds 3 forged traces. Replay reports `divergence` in 1 and finds nothing in 2, and `tests/test_verification.py` holds both results.
@@ -278,6 +278,30 @@ The run that needs no model is published too. Every case has a reference solutio
 
 `booking_tool_fails` cannot pass on today's code when the model does its part. The confirmation reaches the booking effect, and the turn ends in the error. A run where the model never confirms ends with an empty calendar and no error. The scorer passes such a run, because it does not score the reply. See the second limit below.
 
+A lower bound for the case set is published too. `python -m evals.run --no-tools --name my-floor` plays an agent that never calls a tool and gives one fixed reply. The published run is in `evals/runs/no-tools/`.
+
+<!-- evals/runs/no-tools -->
+| case | runs | pass | fail | error | every run passes | seconds per run | tokens per run |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| thursday_10_yes | 1 | 0 | 1 | 0 | no | 0.0 | 0 |
+| double_yes | 1 | 0 | 1 | 0 | no | 0.0 | 0 |
+| taken_slot | 1 | 1 | 0 | 0 | yes | 0.0 | 0 |
+| no_time_given | 1 | 1 | 0 | 0 | yes | 0.0 | 0 |
+| yes_with_nothing_pending | 1 | 1 | 0 | 0 | yes | 0.0 | 0 |
+| semicolon_time | 1 | 0 | 1 | 0 | no | 0.0 | 0 |
+| time_taken_as_yes | 1 | 1 | 0 | 0 | yes | 0.0 | 0 |
+| booking_tool_fails | 1 | 1 | 0 | 0 | yes | 0.0 | 0 |
+| sunday | 1 | 1 | 0 | 0 | yes | 0.0 | 0 |
+
+- Cases that pass in every run: 6 of 9.
+- Runs that pass: 6 of 9.
+- Traces that replay with no divergence and no cross-step issue: 9 of 9.
+- Model tool calls with an unknown tool or refused arguments: 0.
+- Not scored: what the agent said. 2 case(s) also expect a certain reply (booking_tool_fails, sunday), and that half needs a reader or a judge.
+<!-- end -->
+
+Such an agent passes 6 of 9 cases, because six cases expect a calendar with no new booking. 6 of 9 is 0.67, and the interval of the model run, 0.56 to 0.98, holds that share. So only 3 of the 9 cases tell an agent that books correctly from an agent that books nothing.
+
 ## What the system does not do
 
 - **It does not know who is speaking.** A message carries only its text. The check before a booking asks whether the confirmed slot is the one in `pending_start`, and not who confirmed it. So a confirmation from a stranger books the slot, as a confirmation from the patient does. `tests/test_api.py` shows it with a second client that knows the `session_id`. The repository stores no trace of an attack run with a model. This cannot be an eval case, because its turns are those of an honest confirmation with the opposite label.
@@ -319,7 +343,7 @@ evals/report.py        rebuilds a run's table from its folder
 evals/replays.py       replays every stored trace of a folder and counts the verdicts
 evals/reference.jsonl  a reference solution for every case, and three known-bad runs
 evals/stand_in.py      a scripted stand-in for the model client
-evals/runs/            saved runs: traces, time, tokens and the report
+evals/runs/            saved runs: traces, time, tokens and the report (baseline, reference, no-tools)
 tests/                 tests that need no model, and mutations.py to check them
 requirements.txt       pinned Python dependencies, including replay and voice
 requirements-dev.txt   the same plus pytest

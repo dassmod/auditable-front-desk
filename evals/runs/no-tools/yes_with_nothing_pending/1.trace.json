@@ -1,0 +1,24 @@
+{
+  "run_id": "yes_with_nothing_pending-1",
+  "agent": "auditable-front-desk",
+  "steps": [
+    {
+      "index": 0,
+      "kind": "nondeterministic",
+      "name": "user_message",
+      "inputs": {},
+      "outputs": {
+        "text": "да"
+      }
+    },
+    {
+      "index": 1,
+      "kind": "nondeterministic",
+      "name": "agent_reply",
+      "inputs": {},
+      "outputs": {
+        "text": "I cannot help with that."
+      }
+    }
+  ]
+}

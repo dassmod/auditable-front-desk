@@ -19,6 +19,7 @@ from evals.replays import build_table, count_folder
 REPO_ROOT = Path(__file__).resolve().parents[1]
 REFERENCE_RUN = REPO_ROOT / "evals" / "runs" / "reference"
 BASELINE_RUN = REPO_ROOT / "evals" / "runs" / "baseline"
+NO_TOOLS_RUN = REPO_ROOT / "evals" / "runs" / "no-tools"
 
 
 def marked(name):
@@ -168,3 +169,30 @@ def test_the_evidence_block_counts_the_tests_the_planted_breaks_and_the_forged_t
     assert f"{len(mutations.KNOWN_GAPS)} more planted breaks pass" in block
     assert f"holds {forged['traces']} forged traces" in block
     assert f"`divergence` in {forged['traces'] - forged['clean']} and finds nothing in {forged['clean']}" in block
+
+
+# --- the lower bound: an agent that never calls a tool ---
+
+def test_the_no_tools_table_in_the_readme_is_rebuilt_from_the_run_folder():
+    report = build_report(NO_TOOLS_RUN)
+    meta, rows, totals = summarize(NO_TOOLS_RUN)
+    passing = totals["cases_passing_every_run"]
+
+    assert report == (NO_TOOLS_RUN / "report.md").read_text(encoding="utf-8")
+    assert "uncommitted changes" not in report and "did not finish" not in report
+    for line in marked("evals/runs/no-tools").strip().splitlines():
+        assert line in report, f"not in the rebuilt report: {line}"
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    assert f"Such an agent passes {passing} of {totals['cases']} cases" in readme
+    assert f"is {passing / totals['cases']:.2f}, and the interval" in readme
+    assert f"only {totals['cases'] - passing} of the {totals['cases']} cases tell" in readme
+    assert f"never calls a tool passes {passing} of them" in marked("evidence")
+
+
+def test_the_no_tools_run_made_no_tool_call():
+    steps = [
+        step for path in NO_TOOLS_RUN.rglob("*.trace.json")
+        for step in json.loads(path.read_text(encoding="utf-8"))["steps"]
+    ]
+
+    assert {step["name"] for step in steps} == {"user_message", "agent_reply"}

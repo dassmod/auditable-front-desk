@@ -15,6 +15,7 @@ from pathlib import Path
 from clinic.verification import BOOKING_GUARDS
 from evals.report import build_report, summarize, wilson
 from evals.replays import build_table, count_folder
+from evals.reply_labels import count_labels
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 REFERENCE_RUN = REPO_ROOT / "evals" / "runs" / "reference"
@@ -196,3 +197,16 @@ def test_the_no_tools_run_made_no_tool_call():
     ]
 
     assert {step["name"] for step in steps} == {"user_message", "agent_reply"}
+
+
+# --- the reply text: one reader's labels ---
+
+def test_the_reply_label_counts_in_the_readme_are_what_the_label_sheet_gives():
+    counts = count_labels()
+    total = sum(counts.values())
+    block = marked("evidence")
+
+    assert counts["wrong"] == 0   # the sentence below names only two groups
+    assert f"{counts['ok']} of {total} agent replies in the first model run say what the code did" in block
+    assert f"The other {counts['unclear']} are unclear" in block
+    assert f"holds the {total} labels" in block

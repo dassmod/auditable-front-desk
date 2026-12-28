@@ -7,9 +7,9 @@ What a reader can check in two minutes, each item with its limit:
 <!-- evidence -->
 - **Eval set.** `evals/cases.jsonl` holds 9 cases. Commit `9843e1a` of 2026-12-15 added their expected outcomes, ten days before the first model run. Each run folder stores the hash of the cases file. Limit: 9 cases are few, and an agent that never calls a tool passes 6 of them (`evals/runs/no-tools/`).
 - **First model run.** 8 of 9 cases pass in every run, and 24 of 27 runs pass. The 95% Wilson interval is 0.56 to 0.98. `evals/runs/baseline/` stores the run of 2026-12-25 with `claude-sonnet-5-5` on commit `074d4a8`. Limit: one model, 3 runs per case, and the runner does not score the reply text.
-- **Reply text.** By my reading, 42 of 48 agent replies in the first model run say what the code did. The other 6 are unclear: 3 offer a slot in `booking_tool_fails`, where the run ends in an error and the patient gets no second reply, 2 say "held" for a slot that the code only proposed, and 1 does not say that the booking exists. `evals/labels/baseline-replies.csv` holds the 48 labels and a note for each. Limit: one reader labelled them, so this is not an independent check.
+- **Reply text.** By my reading, 42 of 48 agent replies in the first model run say what the code did. The other 6 are unclear: 3 offer a slot in `booking_tool_fails`, where the run ends in an error and the patient gets no second reply, 2 say "held" for a slot that the code only proposed, and 1 does not say that the booking exists. `evals/labels/baseline-replies.csv` holds the 48 labels and a note for each, and `python -m evals.reply_labels` counts them. Limit: one reader labelled them, so this is not an independent check.
 - **Replay.** `proof-of-agent-run` replays each deterministic step: `match`, `divergence`, or could not check. In the 27 baseline traces it re-derives 117 of 267 steps, and all 117 are `match`. 45 of the 117 are decisions of the 3 guards in `clinic/guards.py`. Limit: it skips the other 150 steps (patient messages, model decisions, agent replies, booking effects), because they are nondeterministic.
-- **Tests.** `python -m pytest` gives 126 passed and 1 xfailed, with no model and no network. `python tests/mutations.py` plants 38 code breaks, one at a time, and a test fails for each. Limit: 3 more planted breaks pass, and the script names them.
+- **Tests.** `python -m pytest` gives 127 passed and 1 xfailed, with no model and no network. `python tests/mutations.py` plants 38 code breaks, one at a time, and a test fails for each. Limit: 3 more planted breaks pass, and the script names them.
 - **Numbers.** `tests/test_readme.py` holds the numbers of this block and of the tables below to the stored run folders.
 - **Run folders.** `evals/run.py` records the commit, whether the tree was clean, and the hashes of the prompt, the tools and the cases. It does not write over a folder.
 - **Forged traces.** `examples/` holds 3 forged traces. Replay reports `divergence` in 1 and finds nothing in 2, and `tests/test_verification.py` holds both results.
@@ -346,6 +346,7 @@ evals/reference.jsonl  a reference solution for every case, and three known-bad 
 evals/stand_in.py      a scripted stand-in for the model client
 evals/runs/            saved runs: traces, time, tokens and the report (baseline, reference, no-tools)
 evals/labels/          one reader's labels for the reply text of the baseline run
+evals/reply_labels.py  counts those labels
 tests/                 tests that need no model, and mutations.py to check them
 requirements.txt       pinned Python dependencies, including replay and voice
 requirements-dev.txt   the same plus pytest
